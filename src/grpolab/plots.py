@@ -22,13 +22,15 @@ def load_metrics_jsonl(path: str | Path) -> list[dict[str, Any]]:
     if not p.is_file():
         raise FileNotFoundError(f"Metrics file not found: {p}")
 
-    records: list[dict[str, Any]] = []
+    by_step: dict[int, dict[str, Any]] = {}
     with p.open("r", encoding="utf-8") as fh:
         for line in fh:
             line = line.strip()
             if line:
-                records.append(json.loads(line))
-    return records
+                rec = json.loads(line)
+                # Keep latest record per step so resume-after-disconnect logs stay monotonic.
+                by_step[int(rec["step"])] = rec
+    return [by_step[s] for s in sorted(by_step.keys())]
 
 
 def _rolling_mean(values: list[float], window: int = 10) -> np.ndarray:
