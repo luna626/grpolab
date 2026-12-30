@@ -123,6 +123,15 @@ def set_model_for_training(model: nn.Module, gradient_checkpointing: bool) -> No
                 model.gradient_checkpointing_enable()
 
 
+def dtype_load_kwargs(torch_dtype: torch.dtype) -> dict[str, Any]:
+    """Return `dtype` on transformers>=5 and `torch_dtype` on transformers<5."""
+    import transformers
+
+    major = int(transformers.__version__.split(".", 1)[0])
+    key = "dtype" if major >= 5 else "torch_dtype"
+    return {key: torch_dtype}
+
+
 def load_model_and_tokenizer(
     cfg: ExperimentConfig,
     device_spec: DeviceSpec,
@@ -136,9 +145,7 @@ def load_model_and_tokenizer(
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    load_kwargs: dict[str, Any] = {
-        "torch_dtype": device_spec.torch_dtype,
-    }
+    load_kwargs: dict[str, Any] = dtype_load_kwargs(device_spec.torch_dtype)
     if cfg.attn_implementation:
         load_kwargs["attn_implementation"] = cfg.attn_implementation
 

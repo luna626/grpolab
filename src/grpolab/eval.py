@@ -15,7 +15,7 @@ import torch.nn as nn
 from grpolab.data import MathExample, format_prompt, load_gsm8k_eval, load_math500_eval
 from grpolab.grader import grade_response
 from grpolab.preflight import DeviceSpec, resolve_device_and_dtype
-from grpolab.rollout import generate_rollouts
+from grpolab.rollout import dtype_load_kwargs, generate_rollouts
 
 
 def load_eval_model(
@@ -32,7 +32,7 @@ def load_eval_model(
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    load_kwargs: dict[str, Any] = {"torch_dtype": device_spec.torch_dtype}
+    load_kwargs: dict[str, Any] = dtype_load_kwargs(device_spec.torch_dtype)
     if attn_implementation:
         load_kwargs["attn_implementation"] = attn_implementation
 

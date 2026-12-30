@@ -397,9 +397,10 @@ def train_rlvr(
         weight_decay=cfg.weight_decay,
     )
     scheduler = build_lr_scheduler(optimizer, cfg.warmup_steps, cfg.num_steps)
+    has_fp32_trainable = all(p.dtype == torch.float32 for p in trainable_params)
     scaler = (
         torch.amp.GradScaler("cuda", enabled=True)
-        if (device_spec.use_grad_scaler and device_spec.device.type == "cuda")
+        if (device_spec.use_grad_scaler and device_spec.device.type == "cuda" and has_fp32_trainable)
         else None
     )
 

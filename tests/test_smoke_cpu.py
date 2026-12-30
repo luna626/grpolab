@@ -12,7 +12,8 @@ from grpolab.config import ExperimentConfig, load_config
 from grpolab.data import MathExample
 from grpolab.eval import run_eval_suite
 from grpolab.plots import generate_plots
-from grpolab.preflight import DeviceSpec
+from grpolab.preflight import DeviceSpec, _has_native_bf16
+from grpolab.rollout import dtype_load_kwargs
 from grpolab.trainer import train_rlvr
 
 
@@ -30,6 +31,13 @@ class _SmokeTokenizer:
     def decode(self, token_ids, skip_special_tokens: bool = True) -> str:
         val = int(token_ids[0].item()) if len(token_ids) > 0 else 0
         return r"Therefore \boxed{10}" if (val % 2 == 0) else r"Guess \boxed{99}"
+
+
+def test_t4_native_bf16_gating_and_dtype_kwargs() -> None:
+    """Turing (sm_75 / T4) must never be treated as native bf16; dtype kwargs match transformers."""
+    assert _has_native_bf16(7) is False
+    kw = dtype_load_kwargs(torch.float16)
+    assert kw in ({"dtype": torch.float16}, {"torch_dtype": torch.float16})
 
 
 def test_all_shipped_yaml_configs_load_and_validate() -> None:

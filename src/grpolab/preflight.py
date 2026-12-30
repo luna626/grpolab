@@ -38,6 +38,21 @@ class DeviceSpec:
     bf16_supported: bool
 
 
+def _has_native_bf16(major: int) -> bool:
+    """Return True only when the CUDA GPU has native hardware bf16 (Ampere sm_80+).
+
+    PyTorch's `torch.cuda.is_bf16_supported()` defaults to `including_emulation=True`,
+    which returns True on Turing (Tesla T4, sm_75) even though T4 lacks native bf16
+    tensor cores and should run in native fp16 + GradScaler.
+    """
+    if major < 8:
+        return False
+    try:
+        return bool(torch.cuda.is_bf16_supported(including_emulation=False))
+    except TypeError:
+        return bool(torch.cuda.is_bf16_supported())
+
+
 def resolve_device_and_dtype(dtype_pref: str = "auto") -> DeviceSpec:
     """Safely select device and precision across CUDA (A100/L4/G4/T4) and macOS CPU.
 
@@ -47,9 +62,9 @@ def resolve_device_and_dtype(dtype_pref: str = "auto") -> DeviceSpec:
     if torch.cuda.is_available():
         device = torch.device("cuda")
         props = torch.cuda.get_device_properties(0)
-        gpu_name = props.name
+        gpu_name = f"{props.name} (sm_{props.major}{props.minor})"
         vram_gb = props.total_memory / (1024**3)
-        bf16_supported = bool(torch.cuda.is_bf16_supported())
+        bf16_supported = _has_native_bf16(props.major)
 
         if dtype_pref == "auto":
             torch_dtype = torch.bfloat16 if bf16_supported else torch.float16
