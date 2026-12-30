@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "grpolab"
+version = "0.1.0"
+description = "Clean, reproducible PyTorch RLVR ablation study: Vanilla GRPO vs Dr. GRPO vs DAPO"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.2.0",
+    "transformers>=4.45.0",
+    "peft>=0.13.0",
+    "datasets>=2.20.0",
+    "accelerate>=0.34.0",
+    "pyyaml>=6.0.1",
+    "sympy>=1.12",
+    "matplotlib>=3.8.0",
+    "numpy>=1.26.0",
+    "tqdm>=4.66.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+# Strictly Linux-only optional accelerators so macOS arm64 installs cleanly.
+cuda = [
+    "bitsandbytes>=0.43.0; sys_platform == 'linux'",
+]
+
+[project.scripts]
+grpolab = "grpolab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP"]
+ignore = ["E501"]
